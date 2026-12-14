@@ -78,6 +78,7 @@ class GodotAdMob(godot: Godot) : GodotPlugin(godot) {
         SignalInfo("consent_info_failed", String::class.java),
         SignalInfo("consent_form_presented"),
         SignalInfo("consent_form_failed", String::class.java),
+        SignalInfo("privacy_options_closed", String::class.java),
     )
 
     private var bannerView: AdView? = null
@@ -474,6 +475,29 @@ class GodotAdMob(godot: Godot) : GodotPlugin(godot) {
     fun canRequestAds(): Boolean {
         val activity = getActivity() ?: return false
         return UserMessagingPlatform.getConsentInformation(activity).canRequestAds()
+    }
+
+    @UsedByGodot
+    fun isPrivacyOptionsRequired(): Boolean {
+        val activity = getActivity() ?: return false
+        return UserMessagingPlatform.getConsentInformation(activity).privacyOptionsRequirementStatus ==
+            ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
+    }
+
+    // Emits privacy_options_closed once per call; an empty string means the form
+    // was shown and dismissed.
+    @UsedByGodot
+    fun showPrivacyOptionsForm() {
+        val activity = getActivity()
+        if (activity == null) {
+            emitSignal("privacy_options_closed", "No activity found")
+            return
+        }
+        runOnHostThread {
+            UserMessagingPlatform.showPrivacyOptionsForm(activity) { formError: FormError? ->
+                emitSignal("privacy_options_closed", formError?.message ?: "")
+            }
+        }
     }
 
     @UsedByGodot

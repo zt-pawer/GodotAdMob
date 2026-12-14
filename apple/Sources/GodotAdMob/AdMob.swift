@@ -36,6 +36,7 @@ class GodotAdMob: Object, @unchecked Sendable {
     @Signal var consent_info_failed: SignalWithArguments<String>
     @Signal var consent_form_presented: SimpleSignal
     @Signal var consent_form_failed: SignalWithArguments<String>
+    @Signal var privacy_options_closed: SignalWithArguments<String>
 
     // MARK: - iOS-only state
 
@@ -360,6 +361,33 @@ class GodotAdMob: Object, @unchecked Sendable {
         return UMPConsentInformation.sharedInstance.canRequestAds
 #else
         return false
+#endif
+    }
+
+    @Callable
+    func isPrivacyOptionsRequired() -> Bool {
+#if os(iOS)
+        return UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus == .required
+#else
+        return false
+#endif
+    }
+
+    // Emits privacy_options_closed once per call; an empty string means the form
+    // was shown and dismissed.
+    @Callable
+    func showPrivacyOptionsForm() {
+#if os(iOS)
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let root = self.rootViewController else {
+                self?.privacy_options_closed.emit("No root view controller"); return
+            }
+            UMPConsentForm.presentPrivacyOptionsForm(from: root) { [weak self] error in
+                self?.privacy_options_closed.emit(error?.localizedDescription ?? "")
+            }
+        }
+#else
+        privacy_options_closed.emit("Privacy options are not supported on this platform")
 #endif
     }
 

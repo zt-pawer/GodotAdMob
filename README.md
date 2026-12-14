@@ -167,6 +167,7 @@ func _on_rewarded_closed() -> void:
 | `consent_info_failed` | `error: String` | UMP consent update failed |
 | `consent_form_presented` | — | UMP consent form presented and completed |
 | `consent_form_failed` | `error: String` | UMP consent form failed to load or present |
+| `privacy_options_closed` | `error: String` | Privacy options form closed; `error` is empty when it was shown and dismissed |
 
 ---
 
@@ -223,6 +224,8 @@ func _on_rewarded_closed() -> void:
 | `loadAndPresentConsentForm()` | Load and show the UMP consent form if required |
 | `canRequestAds() -> bool` | Returns `true` if consent allows requesting ads |
 | `resetConsent()` | Reset consent status (useful for testing) |
+| `isPrivacyOptionsRequired() -> bool` | `true` when UMP requires a privacy options entry point. Valid after `requestConsentInfoUpdate` |
+| `showPrivacyOptionsForm()` | Show the UMP privacy options form. Call only from a user action |
 
 **Configuration**
 
