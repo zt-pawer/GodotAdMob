@@ -89,6 +89,8 @@ class GodotAdMob(godot: Godot) : GodotPlugin(godot) {
     private var appOpenAd: AppOpenAd? = null
     private var testDeviceIDs: List<String> = emptyList()
     private var pendingSSVCustomData: String = "" // Set by GDScript before showRewarded()
+    private var pendingRewardedInterstitialSSVCustomData: String = ""
+    private var pendingSSVUserId: String = ""
 
     // --- Lifecycle ---
 
@@ -283,6 +285,16 @@ class GodotAdMob(godot: Godot) : GodotPlugin(godot) {
     }
 
     @UsedByGodot
+    fun setRewardedInterstitialCustomData(customData: String) {
+        pendingRewardedInterstitialSSVCustomData = customData
+    }
+
+    @UsedByGodot
+    fun setRewardedUserId(userId: String) {
+        pendingSSVUserId = userId
+    }
+
+    @UsedByGodot
     fun showRewarded() {
         val ad = rewardedAd
         val activity = getActivity()
@@ -295,11 +307,16 @@ class GodotAdMob(godot: Godot) : GodotPlugin(godot) {
             return
         }
         runOnHostThread {
-            if (pendingSSVCustomData.isNotEmpty()) {
-                ad.setServerSideVerificationOptions(
-                    ServerSideVerificationOptions.Builder().setCustomData(pendingSSVCustomData).build(),
-                )
-                pendingSSVCustomData = ""
+            if (pendingSSVCustomData.isNotEmpty() || pendingSSVUserId.isNotEmpty()) {
+                val builder = ServerSideVerificationOptions.Builder()
+                if (pendingSSVCustomData.isNotEmpty()) {
+                    builder.setCustomData(pendingSSVCustomData)
+                    pendingSSVCustomData = ""
+                }
+                if (pendingSSVUserId.isNotEmpty()) {
+                    builder.setUserId(pendingSSVUserId)
+                }
+                ad.setServerSideVerificationOptions(builder.build())
             }
             ad.show(activity) { rewardItem: RewardItem ->
                 emitSignal("rewarded_earned", rewardItem.type, rewardItem.amount)
@@ -357,6 +374,17 @@ class GodotAdMob(godot: Godot) : GodotPlugin(godot) {
             return
         }
         runOnHostThread {
+            if (pendingRewardedInterstitialSSVCustomData.isNotEmpty() || pendingSSVUserId.isNotEmpty()) {
+                val builder = ServerSideVerificationOptions.Builder()
+                if (pendingRewardedInterstitialSSVCustomData.isNotEmpty()) {
+                    builder.setCustomData(pendingRewardedInterstitialSSVCustomData)
+                    pendingRewardedInterstitialSSVCustomData = ""
+                }
+                if (pendingSSVUserId.isNotEmpty()) {
+                    builder.setUserId(pendingSSVUserId)
+                }
+                ad.setServerSideVerificationOptions(builder.build())
+            }
             ad.show(activity) { rewardItem: RewardItem ->
                 emitSignal("rewarded_interstitial_earned", rewardItem.type, rewardItem.amount)
             }

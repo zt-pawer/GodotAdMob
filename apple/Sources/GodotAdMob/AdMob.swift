@@ -50,6 +50,8 @@ class GodotAdMob: Object, @unchecked Sendable {
     var adDelegate: AdDelegate?
     var testDeviceIDs: [String] = []
     var pendingSSVCustomData: String = "" // Nonce set by GDScript before showRewarded()
+    var pendingRewardedInterstitialSSVCustomData: String = ""
+    var pendingSSVUserId: String = ""
 
     var rootViewController: UIViewController? {
         UIApplication.shared.connectedScenes
@@ -213,6 +215,20 @@ class GodotAdMob: Object, @unchecked Sendable {
     }
 
     @Callable
+    func setRewardedInterstitialCustomData(customData: String) {
+#if os(iOS)
+        pendingRewardedInterstitialSSVCustomData = customData
+#endif
+    }
+
+    @Callable
+    func setRewardedUserId(userId: String) {
+#if os(iOS)
+        pendingSSVUserId = userId
+#endif
+    }
+
+    @Callable
     func showRewarded() {
 #if os(iOS)
         DispatchQueue.main.async { [weak self] in
@@ -223,11 +239,16 @@ class GodotAdMob: Object, @unchecked Sendable {
             guard let root = self.rootViewController else {
                 self.rewarded_failed.emit("No root view controller"); return
             }
-            if !self.pendingSSVCustomData.isEmpty {
+            if !self.pendingSSVCustomData.isEmpty || !self.pendingSSVUserId.isEmpty {
                 let opts = GADServerSideVerificationOptions()
-                opts.customRewardString = self.pendingSSVCustomData
+                if !self.pendingSSVCustomData.isEmpty {
+                    opts.customRewardString = self.pendingSSVCustomData
+                    self.pendingSSVCustomData = ""
+                }
+                if !self.pendingSSVUserId.isEmpty {
+                    opts.userIdentifier = self.pendingSSVUserId
+                }
                 ad.serverSideVerificationOptions = opts
-                self.pendingSSVCustomData = ""
             }
             ad.present(fromRootViewController: root) { [weak self] in
                 guard let self else { return }
@@ -269,6 +290,17 @@ class GodotAdMob: Object, @unchecked Sendable {
             }
             guard let root = self.rootViewController else {
                 self.rewarded_interstitial_failed.emit("No root view controller"); return
+            }
+            if !self.pendingRewardedInterstitialSSVCustomData.isEmpty || !self.pendingSSVUserId.isEmpty {
+                let opts = GADServerSideVerificationOptions()
+                if !self.pendingRewardedInterstitialSSVCustomData.isEmpty {
+                    opts.customRewardString = self.pendingRewardedInterstitialSSVCustomData
+                    self.pendingRewardedInterstitialSSVCustomData = ""
+                }
+                if !self.pendingSSVUserId.isEmpty {
+                    opts.userIdentifier = self.pendingSSVUserId
+                }
+                ad.serverSideVerificationOptions = opts
             }
             ad.present(fromRootViewController: root) { [weak self] in
                 guard let self else { return }
